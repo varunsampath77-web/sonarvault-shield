@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SonarVault Shield — Voice Forensics & Anti-Spoofing Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #04070d;
+      --bg-panel: rgba(11, 17, 29, 0.78);
+      --bg-elevated: rgba(17, 26, 44, 0.85);
+      --bg-inset: rgba(6, 10, 18, 0.9);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hi: rgba(56, 189, 248, 0.35);
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.18);
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --rose: #f43f5e;
+      --rose-dim: rgba(244, 63, 94, 0.15);
+      --text-0: #f8fafc;
+      --text-1: #94a3b8;
+      --text-2: #64748b;
+      --display: 'Space Grotesk', 'Inter', sans-serif;
+      --sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(900px 500px at 12% -5%, rgba(56, 189, 248, 0.11), transparent 60%),
+        radial-gradient(800px 480px at 90% 10%, rgba(16, 185, 129, 0.08), transparent 60%),
+        var(--bg-canvas);
+      color: var(--text-0);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Header */
+    .topbar {
+      height: 66px;
+      background: rgba(6, 10, 18, 0.82);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 26px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 22px rgba(14, 165, 233, 0.3);
+      position: relative;
+    }
+    .brand-title {
+      font-family: var(--display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-1);
+      letter-spacing: 0.02em;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .case-pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--emerald-dim);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      font-weight: 500;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.85); }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      font-family: var(--sans);
+      color: var(--text-0);
+      background: var(--bg-elevated);
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-hi);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.25);
+    }
+    .btn-primary.recording {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      border-color: rgba(251, 113, 133, 0.5);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.35);
+    }
+    .btn-danger {
+      background: var(--rose-dim);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+    }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+
+    /* Shell */
+    .shell {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      flex: 1;
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .sidebar {
+      padding: 22px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-right: 1px solid var(--border);
+    }
+    .nav-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-2);
+      padding: 12px 12px 4px;
+      font-weight: 600;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-1);
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      transition: all 0.16s ease;
+    }
+    .nav-item:hover {
+      background: rgba(148, 163, 184, 0.07);
+      color: var(--text-0);
+    }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.15), rgba(16, 185, 129, 0.06));
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.25);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .sidebar-footer .meta-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-1);
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .main {
+      padding: 26px 30px;
+      overflow-y: auto;
+    }
+    .view { display: none; animation: fadeIn 0.22s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .section-head h1 {
+      font-family: var(--display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .section-head p {
+      font-size: 13.5px;
+      color: var(--text-1);
+      margin-top: 4px;
+    }
+
+    /* Glass Cards */
+    .card {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.28), transparent);
+      pointer-events: none;
+    }
+    .card-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-1);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    /* Capture & Dropzone */
+    .capture-bar {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .mic-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .rec-progress {
+      height: 3px;
+      width: 100%;
+      background: rgba(148, 163, 184, 0.12);
+      border-radius: 999px;
+      margin-top: 12px;
+      overflow: hidden;
+      display: none;
+    }
+    .rec-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #f43f5e);
+      transition: width 0.1s linear;
+    }
+    select, input[type="text"], input[type="number"], input[type="url"] {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      color: var(--text-0);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-family: var(--sans);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    select:focus, input:focus { border-color: var(--cyan); }
+
+    .dropzone {
+      border: 1.5px dashed rgba(148, 163, 184, 0.25);
+      border-radius: 11px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-inset);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    canvas {
+      width: 100%;
+      height: 154px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+
+    /* Verdict Hero Banner with Gauge Ring */
+    .verdict-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      margin: 18px 0;
+      gap: 18px;
+      flex-wrap: wrap;
+      transition: all 0.25s ease;
+    }
+    .verdict-banner.genuine {
+      background: linear-gradient(105deg, rgba(16, 185, 129, 0.16), rgba(11, 17, 29, 0.92));
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow: 0 12px 32px rgba(16, 185, 129, 0.1);
+    }
+    .verdict-banner.cloned {
+      background: linear-gradient(105deg, rgba(244, 63, 94, 0.18), rgba(11, 17, 29, 0.92));
+      border-color: rgba(244, 63, 94, 0.5);
+      box-shadow: 0 12px 32px rgba(244, 63, 94, 0.12);
+    }
+    .verdict-title {
+      font-family: var(--display);
+      font-size: 21px;
+      font-weight: 700;
+    }
+    .verdict-sub { font-size: 13px; color: var(--text-1); margin-top: 4px; }
+
+    .gauge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .gauge-ring {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+    }
+    .gauge-ring svg {
+      transform: rotate(-90deg);
+      width: 64px;
+      height: 64px;
+    }
+    .gauge-val {
+      position: absolute;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* KPI */
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-0);
+    }
+    .kpi-label { font-size: 12px; color: var(--text-1); margin-top: 4px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-2);
+      font-weight: 600;
+    }
+    tbody tr:hover { background: rgba(148, 163, 184, 0.04); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--mono);
+    }
+    .badge-genuine { background: var(--emerald-dim); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+    .badge-cloned { background: var(--rose-dim); color: #fb7185; border: 1px solid rgba(244,63,94,0.3); }
+
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--bg-elevated);
+      color: var(--text-1);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+    .chip.active {
+      background: var(--cyan-glow);
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .cm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .cm-cell {
+      padding: 16px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-inset);
+      text-align: center;
+    }
+    .cm-cell.good { border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); }
+    .cm-cell.warn { border-color: rgba(244, 63, 94, 0.35); background: rgba(244, 63, 94, 0.08); }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: var(--bg-elevated);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--cyan);
+      color: var(--text-0);
+      padding: 12px 17px;
+      border-radius: 11px;
+      font-size: 13px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .auth-notice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 11px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      margin-bottom: 18px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 10px 14px; }
+      .sidebar-footer, .nav-label { display: none; }
+      .nav-item { white-space: nowrap; width: auto; }
+      .capture-bar, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .main { padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+          <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+          <path d="M8 12h2l1.5-3.5L13 15l1.5-3H16"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">SONARVAULT SHIELD</div>
+        <div class="brand-sub">Voice Forensics & Anti-Spoofing Studio</div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span class="case-pill" id="casePill">Case #V-0000</span>
+      <span class="status-pill"><span class="status-dot"></span>2D CNN + Bi-LSTM</span>
+      <div id="authArea">
+        <button class="btn btn-primary btn-sm" id="signInBtn">Sign in with Google</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="nav-label">Forensic Suite</div>
+      <button class="nav-item active" data-tab="forensics">🎙️ Voice Analysis</button>
+      <button class="nav-item" data-tab="vault">🗄️ Evidence Vault</button>
+      <button class="nav-item" data-tab="voiceprints">🧬 Voiceprints & Dataset</button>
+      <div class="nav-label">Evaluation & Control</div>
+      <button class="nav-item" data-tab="metrics">📊 Model Metrics</button>
+      <button class="nav-item" data-tab="settings">⚙️ System Settings</button>
+
+      <div class="sidebar-footer">
+        <div style="font-weight:600; color:var(--text-0);">Acoustic Pipeline</div>
+        <div class="meta-row"><span>Sample Rate</span><span>16,000 Hz</span></div>
+        <div class="meta-row"><span>Feature Tensor</span><span>148 × 94 × 1</span></div>
+        <div class="meta-row"><span>Threshold</span><span id="sidebarThresh">50%</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="iframeSignInBanner" class="auth-notice" style="display:none;">
+        <span>Embedded preview blocks popup sign-in. Open in a full browser tab to sign in and sync your scans.</span>
+        <a id="openInBrowserLink" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In</a>
+      </div>
+
+      <!-- TAB 1: VOICE ANALYSIS -->
+      <section id="view-forensics" class="view active">
+        <div class="section-head">
+          <div>
+            <h1>Real-Time Voice Anti-Spoofing Analysis</h1>
+            <p>Capture raw 16 kHz microphone audio or import a recording to inspect spectral signatures and detect synthetic voice cloning.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="reanalyzeBtn" disabled>↻ Re-Analyze Last Clip</button>
+            <button class="btn btn-sm" id="downloadWavBtn" disabled>↓ Export 16k WAV</button>
+          </div>
+        </div>
+
+        <div class="capture-bar">
+          <div class="card">
+            <div class="card-title"><span>Live Microphone Capture</span><span id="recTimer" style="font-family:var(--mono); color:var(--cyan);">3.0s Window</span></div>
+            <div class="mic-controls">
+              <select id="micSelect" style="flex:1; min-width:180px;">
+                <option value="">Default Microphone</option>
+              </select>
+              <button class="btn btn-primary" id="recordBtn">● Record & Analyze (3s)</button>
+            </div>
+            <div class="rec-progress" id="recProgress"><div class="rec-progress-bar" id="recProgressBar"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Import or Drop Audio</span><span style="font-family:var(--mono); font-size:11px;">WAV · MP3 · M4A · OGG · WEBM</span></div>
+            <div class="dropzone" id="dropzone">
+              <div>
+                <div style="font-size:13px; font-weight:600;" id="dropLabel">Drop audio file here or click to browse</div>
+                <div style="font-size:11.5px; color:var(--text-1); margin-top:3px;">Anti-aliased 16 kHz mono decoding for forensic inspection</div>
+              </div>
+              <button class="btn btn-sm" type="button">Browse</button>
+              <input type="file" id="fileInput" accept="audio/*" hidden />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title"><span>Submitted Audio Waveform</span><span id="clipMeta" style="font-family:var(--mono); font-size:11px;">Idle</span></div>
+            <canvas id="waveCanvas" width="420" height="154"></canvas>
+            <audio id="audioPlayer" controls style="width:100%; margin-top:10px; height:34px; display:none;"></audio>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>128-Bin Mel-Spectrogram</span><span style="font-family:var(--mono); font-size:11px;">0–8 kHz</span></div>
+            <canvas id="specCanvas" width="420" height="154"></canvas>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Voiceprint & RMS Envelope</span><span style="font-family:var(--mono); font-size:11px;">Energy Profile</span></div>
+            <canvas id="rmsCanvas" width="420" height="154"></canvas>
+          </div>
+        </div>
+
+        <div class="verdict-banner" id="verdictBanner">
+          <div>
+            <div class="verdict-title" id="verdictTitle">Awaiting Audio Sample</div>
+            <div class="verdict-sub" id="verdictSub">Record 3 seconds from your microphone or drop an audio clip to run forensic anti-spoofing detection.</div>
+          </div>
+          <div class="gauge-wrap">
+            <div class="gauge-ring">
+              <svg viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="5" />
+                <circle id="gaugeArc" cx="32" cy="32" r="26" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.55s ease, stroke 0.3s ease;" />
+              </svg>
+              <span class="gauge-val" id="verdictConf">--%</span>
+            </div>
+            <button class="btn btn-primary btn-sm" id="saveScanBtn" style="display:none;">Save to History</button>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:18px;">
+          <div class="card"><div class="kpi-val" id="kpiClonedProb">--%</div><div class="kpi-label">Cloned Probability</div></div>
+          <div class="card"><div class="kpi-val" id="kpiGenuineProb">--%</div><div class="kpi-label">Genuine Probability</div></div>
+          <div class="card"><div class="kpi-val" id="kpiFlatness">--</div><div class="kpi-label">Spectral Flatness</div></div>
+          <div class="card"><div class="kpi-val" id="kpiPitch">--</div><div class="kpi-label">Pitch Stability</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Persistent Detection History</span>
+            <span id="historySyncStatus" style="font-family:var(--mono); font-size:11px; color:var(--text-1);">Sign in to sync history</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>Timestamp</th>
+                  <th>Source</th>
+                  <th>Verdict</th>
+                  <th>Confidence</th>
+                  <th>Duration</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody">
+                <tr><td colspan="6" style="color:var(--text-2); text-align:center; padding:22px;">No saved scans yet. Run an analysis and save it to your console history.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: EVIDENCE VAULT -->
+      <section id="view-vault" class="view">
+        <div class="section-head">
+          <div>
+            <h1>Forensic Evidence Vault</h1>
+            <p>Review archived voice scan records, filter by verdict, and manage forensic evidence.</p>
+          </div>
+          <div class="chips">
+            <button class="chip active" data-filter="all">All</button>
+            <button class="chip" data-filter="genuine">Genuine</button>
+            <button class="chip" data-filter="cloned">Cloned</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Case ID</th>
+                  <th>Source</th>
+                  <th>Classification</th>
+                  <th>Confidence</th>
+                  <th>Spectral Flatness</th>
+                  <th>Timestamp</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="vaultBody">
+                <tr><td colspan="7" style="color:var(--text-2); text-align:center; padding:22px;">Sign in with Google to view your archived forensic evidence.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: VOICEPRINTS & DATASET -->
+      <section id="view-voiceprints" class="view">
+        <div class="section-head">
+          <div>
+            <h1>Voiceprints & Enrollment Dataset</h1>
+            <p>Enroll verified genuine or synthetic speaker samples into your forensic corpus.</p>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card"><div class="kpi-val" id="vpGenuineCount">0</div><div class="kpi-label">Enrolled Genuine Voiceprints</div></div>
+          <div class="card"><div class="kpi-val" id="vpClonedCount">0</div><div class="kpi-label">Enrolled Cloned Voiceprints</div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-title"><span>Enroll 3-Second Voiceprint Sample</span></div>
+          <div class="mic-controls">
+            <input type="text" id="enrollSpeaker" placeholder="Speaker tag (e.g. Varun_S)" style="flex:1; min-width:180px;" />
+            <select id="enrollClass">
+              <option value="genuine">Genuine Speaker</option>
+              <option value="cloned">Cloned / Synthetic</option>
+            </select>
+            <button class="btn btn-primary" id="enrollBtn">● Record & Enroll (3s)</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>Enrolled Voiceprint Registry</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Speaker Tag</th><th>Class</th><th>Duration</th><th>RMS Energy</th><th>Enrolled At</th></tr>
+              </thead>
+              <tbody id="vpBody">
+                <tr><td colspan="5" style="color:var(--text-2); text-align:center; padding:22px;">No voiceprints enrolled yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: MODEL METRICS -->
+      <section id="view-metrics" class="view">
+        <div class="section-head">
+          <div>
+            <h1>Model & Session Metrics</h1>
+            <p>Live session statistics alongside the 2D CNN + Bi-LSTM benchmark evaluation (875 held-out test clips).</p>
+          </div>
+        </div>
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="card"><div class="kpi-val" id="mTotal">0</div><div class="kpi-label">Total Saved Scans</div></div>
+          <div class="card"><div class="kpi-val" id="mGenuine">0</div><div class="kpi-label">Genuine Verified</div></div>
+          <div class="card"><div class="kpi-val" id="mCloned">0</div><div class="kpi-label">Cloned Flagged</div></div>
+          <div class="card"><div class="kpi-val" id="mAvgConf">0%</div><div class="kpi-label">Average Confidence</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span>Hybrid 2D CNN + Bi-LSTM Benchmark</span><span class="badge badge-genuine">93% ACCURACY</span></div>
+            <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:13px;"><span>Input Tensor</span><span style="font-family:var(--mono);">(148, 94, 1) MFCC + Log-Mel</span></div>
+            <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:13px;"><span>Training Corpus</span><span style="font-family:var(--mono);">4,375 Balanced Clips</span></div>
+            <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:13px;"><span>False Rejection Rate (FRR)</span><span style="font-family:var(--mono);">3.96%</span></div>
+            <div style="display:flex; justify-content:space-between; padding:9px 0; font-size:13px;"><span>False Acceptance Rate (FAR)</span><span style="font-family:var(--mono);">10.95%</span></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Test Set Confusion Matrix (875 Samples)</span></div>
+            <div class="cm-grid">
+              <div class="cm-cell good"><div class="kpi-val">437</div><div class="kpi-label">True Negative (Genuine)</div></div>
+              <div class="cm-cell warn"><div class="kpi-val">18</div><div class="kpi-label">False Positive</div></div>
+              <div class="cm-cell warn"><div class="kpi-val">46</div><div class="kpi-label">False Negative</div></div>
+              <div class="cm-cell good"><div class="kpi-val">374</div><div class="kpi-label">True Positive (Cloned)</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SYSTEM SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="section-head">
+          <div>
+            <h1>System & Hardware Bridge Settings</h1>
+            <p>Configure detection thresholds, audio conditioning, and optional Raspberry Pi alert endpoints.</p>
+          </div>
+        </div>
+        <div class="card" style="max-width:680px;">
+          <div style="display:grid; gap:15px;">
+            <div>
+              <label style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+                <span>Cloned Decision Threshold</span>
+                <strong id="threshLabel" style="font-family:var(--mono); color:var(--cyan);">50%</strong>
+              </label>
+              <input type="range" id="settingThresh" min="20" max="90" value="50" style="width:100%;" />
+            </div>
+            <div>
+              <label style="display:block; font-size:13px; margin-bottom:6px;">Silence Trim Threshold (top_db)</label>
+              <input type="number" id="settingTopDb" min="10" max="50" value="25" style="width:100%;" />
+            </div>
+            <div>
+              <label style="display:block; font-size:13px; margin-bottom:6px;">Raspberry Pi Alert Webhook URL (Optional)</label>
+              <input type="url" id="settingPiUrl" placeholder="https://your-pi-tunnel.trycloudflare.com/alert" style="width:100%;" />
+            </div>
+            <div style="display:flex; gap:18px; flex-wrap:wrap;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+                <input type="checkbox" id="settingNorm" checked /> Peak Amplitude Normalization
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+                <input type="checkbox" id="settingArchive" checked /> Auto-Save Scans When Signed In
+              </label>
+            </div>
+            <div style="display:flex; gap:10px; padding-top:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="saveSettingsBtn">Save Settings</button>
+              <button class="btn btn-danger" id="clearHistoryBtn">Clear My Detection History</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+    import {
+      getFirestore, collection, addDoc, deleteDoc, doc, setDoc, getDoc,
+      query, where, onSnapshot, getDocs
+    } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+    const standaloneUrl = new URL(window.location.href);
+    if (standaloneUrl.hostname === '127.0.0.1') {
+      standaloneUrl.hostname = 'localhost';
+      window.location.replace(standaloneUrl.toString());
+    }
+    if (window.self !== window.top) {
+      document.getElementById('iframeSignInBanner').style.display = 'flex';
+      document.getElementById('openInBrowserLink').href = standaloneUrl.toString();
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const toast = (msg) => {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 3200);
+    };
+
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let unsubDetections = null;
+    let unsubVoiceprints = null;
+    let cachedDetections = [];
+    let vaultFilter = 'all';
+    let lastSamples = null;
+    let lastFileName = 'mic_capture.wav';
+    let lastWavBlob = null;
+    let lastScanResult = null;
+    let settings = {
+      clonedThreshold: 50,
+      topDb: 25,
+      peakNormalize: true,
+      autoArchive: true,
+      piEndpointUrl: '',
+      kerasBackendUrl: ''
+    };
+
+    function handleFirestoreError(error, operationType, path) {
+      const u = auth?.currentUser;
+      const errInfo = {
+        error: error instanceof Error ? error.message : String(error),
+        operationType,
+        path,
+        authInfo: {
+          userId: u?.uid || null,
+          email: u?.email || null,
+          emailVerified: u?.emailVerified ?? null
+        }
+      };
+      console.error('Firestore Error:', JSON.stringify(errInfo));
+      toast('Sync error: ' + errInfo.error);
+      throw new Error(JSON.stringify(errInfo));
+    }
+
+    async function initFirebase() {
+      const res = await fetch('/api/firebase-config');
+      if (!res.ok) return;
+      const cfg = await res.json();
+      const app = initializeApp(cfg);
+      auth = getAuth(app);
+      db = getFirestore(app, cfg.firestoreDatabaseId);
+
+      onAuthStateChanged(auth, async (user) => {
+        currentUser = user;
+        unsubDetections?.(); unsubDetections = null;
+        unsubVoiceprints?.(); unsubVoiceprints = null;
+        renderAuthHeader(user);
+
+        if (!user) {
+          cachedDetections = [];
+          renderHistory([]);
+          renderVault([]);
+          renderVoiceprints([]);
+          updateMetrics([]);
+          $('historySyncStatus').textContent = 'Sign in to sync history';
+          return;
+        }
+
+        $('historySyncStatus').textContent = `Synced (${user.email})`;
+
+        const detQ = query(collection(db, 'detections'), where('ownerId', '==', user.uid));
+        unsubDetections = onSnapshot(detQ, (snap) => {
+          const rows = snap.docs.map((d) => ({ docId: d.id, ...d.data() }));
+          rows.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+          cachedDetections = rows;
+          renderHistory(rows);
+          renderVault(rows);
+          updateMetrics(rows);
+        }, (err) => handleFirestoreError(err, 'list', 'detections'));
+
+        const vpQ = query(collection(db, 'voiceprints'), where('ownerId', '==', user.uid));
+        unsubVoiceprints = onSnapshot(vpQ, (snap) => {
+          const rows = snap.docs.map((d) => ({ docId: d.id, ...d.data() }));
+          rows.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+          renderVoiceprints(rows);
+        }, (err) => handleFirestoreError(err, 'list', 'voiceprints'));
+
+        try {
+          const sSnap = await getDoc(doc(db, 'settings', user.uid));
+          if (sSnap.exists()) {
+            settings = { ...settings, ...sSnap.data() };
+            applySettingsUI();
+          }
+        } catch (err) {
+          handleFirestoreError(err, 'get', `settings/${user.uid}`);
+        }
+      });
+    }
+
+    function renderAuthHeader(user) {
+      const area = $('authArea');
+      if (!user) {
+        area.innerHTML = '<button class="btn btn-primary btn-sm" id="signInBtn">Sign in with Google</button>';
+        $('signInBtn').onclick = triggerSignIn;
+      } else {
+        const name = user.displayName || user.email || 'Account';
+        area.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:12px; color:var(--text-1);">${escapeHtml(name)}</span>
+            <button class="btn btn-sm" id="signOutBtn">Sign out</button>
+          </div>`;
+        $('signOutBtn').onclick = () => signOut(auth);
+      }
+    }
+
+    async function triggerSignIn() {
+      if (!auth) { toast('Auth not ready yet.'); return null; }
+      try {
+        const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+        toast('Signed in as ' + cred.user.email);
+        return cred.user;
+      } catch (err) {
+        if (['auth/popup-blocked', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/unauthorized-domain'].includes(err?.code)) {
+          $('iframeSignInBanner').style.display = 'flex';
+          $('openInBrowserLink').href = standaloneUrl.toString();
+        }
+        toast('Sign-in failed: ' + (err?.message || err));
+        return null;
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+        btn.classList.add('active');
+        $('view-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.chip').forEach((c) => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        vaultFilter = c.dataset.filter;
+        renderVault(cachedDetections);
+      });
+    });
+
+    async function populateMics() {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const mics = devices.filter((d) => d.kind === 'audioinput');
+        const sel = $('micSelect');
+        sel.innerHTML = '<option value="">Default Microphone</option>';
+        mics.forEach((m, i) => {
+          const opt = document.createElement('option');
+          opt.value = m.deviceId;
+          opt.textContent = m.label || `Microphone ${i + 1}`;
+          sel.appendChild(opt);
+        });
+      } catch {}
+    }
+
+    function encodeWav16k(samples, sampleRate = 16000) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function resampleTo16k(float32, srcRate) {
+      if (srcRate === 16000) return float32;
+      const targetLen = Math.max(1, Math.round((float32.length * 16000) / srcRate));
+      const offline = new OfflineAudioContext(1, targetLen, 16000);
+      const buf = offline.createBuffer(1, float32.length, srcRate);
+      buf.copyToChannel(float32, 0);
+      const src = offline.createBufferSource();
+      src.buffer = buf;
+      src.connect(offline.destination);
+      src.start(0);
+      const rendered = await offline.startRendering();
+      return rendered.getChannelData(0);
+    }
+
+    function extractAcousticFeatures(samples) {
+      let sumSq = 0, zc = 0;
+      for (let i = 0; i < samples.length; i++) {
+        const v = samples[i];
+        sumSq += v * v;
+        if (i > 0 && ((samples[i - 1] >= 0 && v < 0) || (samples[i - 1] < 0 && v >= 0))) zc++;
+      }
+      const rmsEnergy = Math.sqrt(sumSq / Math.max(1, samples.length));
+      const zcr = zc / Math.max(1, samples.length);
+
+      const numFrames = 47;
+      const frameSize = Math.max(64, Math.floor(samples.length / numFrames));
+      const rmsEnv = [];
+      const specGrid = [];
+      let lowE = 0, highE = 0;
+      const frameEnergies = [];
+
+      for (let f = 0; f < numFrames; f++) {
+        const start = f * frameSize;
+        let fSum = 0, diffSum = 0;
+        for (let j = 0; j < frameSize && start + j < samples.length; j++) {
+          const x = samples[start + j];
+          fSum += x * x;
+          if (j > 0) diffSum += Math.abs(x - samples[start + j - 1]);
+        }
+        const fRms = Math.sqrt(fSum / frameSize);
+        rmsEnv.push(fRms);
+        frameEnergies.push(fRms);
+
+        const bins = [];
+        const hf = diffSum / Math.max(1e-6, frameSize);
+        lowE += fRms;
+        highE += hf;
+        for (let b = 0; b < 24; b++) {
+          const weight = Math.exp(-Math.pow((b - 6) / 7, 2)) * fRms + (b / 24) * hf * 0.6;
+          bins.push(Math.min(1, weight * 5));
+        }
+        specGrid.push(bins);
+      }
+
+      const meanE = frameEnergies.reduce((a, b) => a + b, 0) / Math.max(1, frameEnergies.length);
+      const varE = frameEnergies.reduce((a, b) => a + Math.pow(b - meanE, 2), 0) / Math.max(1, frameEnergies.length);
+      const pitchStability = Math.max(0.1, Math.min(0.99, 1 - Math.sqrt(varE) / (meanE + 1e-4)));
+      const hfRatio = Math.min(1, highE / Math.max(1e-6, lowE + highE));
+      const spectralFlatness = Math.min(1, (zcr * 2.1 + hfRatio * 0.45));
+      const bandVariance = Math.min(1, Math.sqrt(varE) * 6);
+
+      return {
+        rmsEnv,
+        specGrid,
+        features: { spectralFlatness, pitchStability, zcr, rmsEnergy, hfRatio, bandVariance }
+      };
+    }
+
+    function drawWaveform(samples) {
+      const c = $('waveCanvas');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      const grad = ctx.createLinearGradient(0, 0, c.width, 0);
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(1, '#10b981');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      const step = Math.max(1, Math.floor(samples.length / c.width));
+      const mid = c.height / 2;
+      for (let x = 0; x < c.width; x++) {
+        const s = samples[x * step] || 0;
+        const y = mid - s * (mid * 0.88);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function drawSpectrogram(specGrid) {
+      const c = $('specCanvas');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      const cols = specGrid.length;
+      const rows = specGrid[0]?.length || 24;
+      const cw = c.width / cols;
+      const ch = c.height / rows;
+      for (let x = 0; x < cols; x++) {
+        for (let y = 0; y < rows; y++) {
+          const v = specGrid[x][rows - 1 - y];
+          const r = Math.floor(v * 244);
+          const g = Math.floor(v * 185 + 22);
+          const b = Math.floor((1 - v) * 165 + 75);
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(x * cw, y * ch, Math.ceil(cw), Math.ceil(ch));
+        }
+      }
+    }
+
+    function drawRms(rmsEnv) {
+      const c = $('rmsCanvas');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      const maxR = Math.max(0.05, ...rmsEnv);
+      const bw = c.width / rmsEnv.length;
+      rmsEnv.forEach((v, i) => {
+        const h = (v / maxR) * (c.height - 18);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.85)';
+        ctx.fillRect(i * bw + 1, c.height - h - 4, Math.max(2, bw - 2), h);
+      });
+    }
+
+    function updateGauge(confidence, isCloned) {
+      const arc = $('gaugeArc');
+      const circumference = 163.36;
+      const offset = circumference - (circumference * Math.max(0, Math.min(100, confidence))) / 100;
+      arc.style.strokeDashoffset = String(offset);
+      arc.style.stroke = isCloned ? '#f43f5e' : '#10b981';
+    }
+
+    async function runAnalysis(samples, fileName) {
+      const proc = samples;
+      lastSamples = proc;
+      lastFileName = fileName;
+      lastWavBlob = encodeWav16k(proc, 16000);
+      const url = URL.createObjectURL(lastWavBlob);
+      const player = $('audioPlayer');
+      player.src = url;
+      player.style.display = 'block';
+      $('reanalyzeBtn').disabled = false;
+      $('downloadWavBtn').disabled = false;
+
+      const { rmsEnv, specGrid, features } = extractAcousticFeatures(proc);
+      drawWaveform(proc);
+      drawSpectrogram(specGrid);
+      drawRms(rmsEnv);
+
+      const durationSec = Number((proc.length / 16000).toFixed(2));
+      $('clipMeta').textContent = `${durationSec}s · 16 kHz`;
+
+      const maxSamples = Math.min(proc.length, 16000 * 10);
+      const slice = proc.subarray(0, maxSamples);
+      const bytes = new Uint8Array(slice.buffer, slice.byteOffset, slice.byteLength);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 8192) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      const audioBase64 = btoa(bin);
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (currentUser) {
+        headers['Authorization'] = 'Bearer ' + await currentUser.getIdToken();
+      }
+
+      const resp = await fetch('/api/analyze', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          sourceName: fileName,
+          durationSec,
+          sampleRate: 16000,
+          clonedThreshold: settings.clonedThreshold,
+          topDb: settings.topDb,
+          peakNormalize: settings.peakNormalize,
+          audioBase64,
+          features,
+          piEndpointUrl: settings.piEndpointUrl
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        toast(data?.error || 'Analysis failed');
+        return;
+      }
+      lastScanResult = data;
+
+      $('casePill').textContent = `Case #${data.caseId}`;
+      const banner = $('verdictBanner');
+      banner.className = 'verdict-banner ' + (data.isCloned ? 'cloned' : 'genuine');
+      $('verdictTitle').textContent = data.isCloned ? '⚠️ CLONED VOICE DETECTED' : '✓ GENUINE HUMAN VOICE';
+      $('verdictSub').textContent = `Source: ${data.sourceName} · ${data.engineMode}${data.piAlertSent ? ' · Pi Alert Sent' : ''}`;
+      $('verdictConf').textContent = `${data.confidence}%`;
+      updateGauge(data.confidence, data.isCloned);
+
+      $('kpiClonedProb').textContent = `${data.clonedProb}%`;
+      $('kpiGenuineProb').textContent = `${data.genuineProb}%`;
+      $('kpiFlatness').textContent = data.spectralFlatness;
+      $('kpiPitch').textContent = data.pitchStability;
+
+      if (currentUser && settings.autoArchive) {
+        await persistScan(data);
+        $('saveScanBtn').style.display = 'none';
+      } else {
+        $('saveScanBtn').style.display = 'inline-flex';
+      }
+    }
+
+    async function persistScan(scan) {
+      let user = currentUser;
+      if (!user) {
+        user = await triggerSignIn();
+        if (!user) return;
+      }
+      try {
+        await addDoc(collection(db, 'detections'), {
+          caseId: scan.caseId,
+          sourceName: scan.sourceName,
+          result: scan.result,
+          isCloned: scan.isCloned,
+          confidence: scan.confidence,
+          genuineProb: scan.genuineProb,
+          clonedProb: scan.clonedProb,
+          durationSec: scan.durationSec,
+          sampleRate: scan.sampleRate,
+          spectralFlatness: scan.spectralFlatness,
+          pitchStability: scan.pitchStability,
+          zcr: scan.zcr,
+          rmsEnergy: scan.rmsEnergy,
+          engineMode: scan.engineMode,
+          ownerId: user.uid,
+          createdAt: scan.createdAt || new Date().toISOString()
+        });
+        toast(`Saved Case #${scan.caseId} to History`);
+        $('saveScanBtn').style.display = 'none';
+      } catch (err) {
+        handleFirestoreError(err, 'create', 'detections');
+      }
+    }
+
+    $('saveScanBtn').onclick = () => lastScanResult && persistScan(lastScanResult);
+    $('reanalyzeBtn').onclick = () => lastSamples && runAnalysis(lastSamples, lastFileName);
+    $('downloadWavBtn').onclick = () => {
+      if (!lastWavBlob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(lastWavBlob);
+      a.download = `${lastScanResult?.caseId || 'clip'}_16k.wav`;
+      a.click();
+    };
+
+    async function record3Seconds(showBar = false) {
+      const deviceId = $('micSelect').value;
+      const audioConstraints = {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false
+      };
+      if (deviceId) audioConstraints.deviceId = { exact: deviceId };
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+      await populateMics();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaStreamSource(stream);
+      const proc = audioCtx.createScriptProcessor(4096, 1, 1);
+      const chunks = [];
+      proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      src.connect(proc);
+      proc.connect(audioCtx.destination);
+
+      let timerId = null;
+      if (showBar) {
+        $('recProgress').style.display = 'block';
+        $('recProgressBar').style.width = '0%';
+        const t0 = Date.now();
+        timerId = setInterval(() => {
+          const pct = Math.min(100, ((Date.now() - t0) / 3000) * 100);
+          $('recProgressBar').style.width = `${pct}%`;
+        }, 60);
+      }
+
+      return new Promise((resolve) => {
+        setTimeout(async () => {
+          if (timerId) clearInterval(timerId);
+          if (showBar) {
+            $('recProgress').style.display = 'none';
+            $('recProgressBar').style.width = '0%';
+          }
+          proc.disconnect();
+          src.disconnect();
+          stream.getTracks().forEach((t) => t.stop());
+          const totalLen = chunks.reduce((a, b) => a + b.length, 0);
+          const merged = new Float32Array(totalLen);
+          let off = 0;
+          chunks.forEach((c) => { merged.set(c, off); off += c.length; });
+          const srcRate = audioCtx.sampleRate;
+          await audioCtx.close();
+          const resampled = await resampleTo16k(merged, srcRate);
+          resolve(resampled);
+        }, 3000);
+      });
+    }
+
+    $('recordBtn').onclick = async () => {
+      const btn = $('recordBtn');
+      btn.disabled = true;
+      btn.classList.add('recording');
+      btn.textContent = '● Recording (3s)...';
+      try {
+        const samples = await record3Seconds(true);
+        btn.classList.remove('recording');
+        btn.textContent = 'Analyzing...';
+        await runAnalysis(samples, 'mic_capture.wav');
+      } catch (err) {
+        toast('Microphone error: ' + (err?.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('recording');
+        btn.textContent = '● Record & Analyze (3s)';
+      }
+    };
+
+    async function handleFile(file) {
+      if (!file) return;
+      $('dropLabel').textContent = `Decoding ${file.name}...`;
+      try {
+        const buf = await file.arrayBuffer();
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const decoded = await audioCtx.decodeAudioData(buf);
+        const ch = decoded.getChannelData(0);
+        const samples = await resampleTo16k(ch, decoded.sampleRate);
+        await audioCtx.close();
+        $('dropLabel').textContent = file.name;
+        await runAnalysis(samples.slice(0, 16000 * 6), file.name);
+      } catch (err) {
+        $('dropLabel').textContent = 'Drop audio file here or click to browse';
+        toast('Could not decode audio file: ' + (err?.message || err));
+      }
+    }
+
+    const dz = $('dropzone');
+    dz.onclick = () => $('fileInput').click();
+    $('fileInput').onchange = (e) => handleFile(e.target.files[0]);
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('dragover'); };
+    dz.ondragleave = () => dz.classList.remove('dragover');
+    dz.ondrop = (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      handleFile(e.dataTransfer.files[0]);
+    };
+
+    function renderHistory(rows) {
+      const body = $('historyBody');
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="6" style="color:var(--text-2); text-align:center; padding:22px;">No saved scans yet. Run an analysis and save it to your console history.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.slice(0, 25).map((r) => `
+        <tr>
+          <td style="font-family:var(--mono); color:var(--cyan);">#${escapeHtml(r.caseId)}</td>
+          <td style="font-family:var(--mono); font-size:12px;">${escapeHtml((r.createdAt || '').replace('T', ' ').slice(0, 19))}</td>
+          <td>${escapeHtml(r.sourceName)}</td>
+          <td><span class="badge ${r.isCloned ? 'badge-cloned' : 'badge-genuine'}">${escapeHtml(r.result)}</span></td>
+          <td style="font-family:var(--mono);">${r.confidence}%</td>
+          <td style="font-family:var(--mono);">${r.durationSec ?? 3.0}s</td>
+        </tr>`).join('');
+    }
+
+    function renderVault(rows) {
+      const body = $('vaultBody');
+      const filtered = rows.filter((r) => vaultFilter === 'all' || (vaultFilter === 'cloned' ? r.isCloned : !r.isCloned));
+      if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="7" style="color:var(--text-2); text-align:center; padding:22px;">No matching forensic evidence records.</td></tr>';
+        return;
+      }
+      body.innerHTML = filtered.map((r) => `
+        <tr>
+          <td style="font-family:var(--mono); color:var(--cyan);">#${escapeHtml(r.caseId)}</td>
+          <td>${escapeHtml(r.sourceName)}</td>
+          <td><span class="badge ${r.isCloned ? 'badge-cloned' : 'badge-genuine'}">${escapeHtml(r.result)}</span></td>
+          <td style="font-family:var(--mono);">${r.confidence}%</td>
+          <td style="font-family:var(--mono);">${r.spectralFlatness ?? '--'}</td>
+          <td style="font-family:var(--mono); font-size:12px;">${escapeHtml((r.createdAt || '').replace('T', ' ').slice(0, 19))}</td>
+          <td><button class="btn btn-danger btn-sm" data-del="${escapeHtml(r.docId)}">Delete</button></td>
+        </tr>`).join('');
+
+      body.querySelectorAll('[data-del]').forEach((btn) => {
+        btn.onclick = async () => {
+          try {
+            await deleteDoc(doc(db, 'detections', btn.dataset.del));
+            toast('Evidence record deleted');
+          } catch (err) {
+            handleFirestoreError(err, 'delete', `detections/${btn.dataset.del}`);
+          }
+        };
+      });
+    }
+
+    function renderVoiceprints(rows) {
+      const g = rows.filter((r) => r.targetClass === 'genuine').length;
+      const c = rows.filter((r) => r.targetClass === 'cloned').length;
+      $('vpGenuineCount').textContent = g;
+      $('vpClonedCount').textContent = c;
+      const body = $('vpBody');
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="5" style="color:var(--text-2); text-align:center; padding:22px;">No voiceprints enrolled yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.speaker)}</td>
+          <td><span class="badge ${r.targetClass === 'cloned' ? 'badge-cloned' : 'badge-genuine'}">${escapeHtml(r.targetClass)}</span></td>
+          <td style="font-family:var(--mono);">${r.durationSec}s</td>
+          <td style="font-family:var(--mono);">${r.rmsEnergy}</td>
+          <td style="font-family:var(--mono); font-size:12px;">${escapeHtml((r.createdAt || '').replace('T', ' ').slice(0, 19))}</td>
+        </tr>`).join('');
+    }
+
+    $('enrollBtn').onclick = async () => {
+      const speaker = $('enrollSpeaker').value.trim();
+      if (!speaker) { toast('Enter a speaker tag first.'); return; }
+      let user = currentUser;
+      if (!user) {
+        user = await triggerSignIn();
+        if (!user) return;
+      }
+      const btn = $('enrollBtn');
+      btn.disabled = true;
+      btn.textContent = 'Enrolling (3s)...';
+      try {
+        const samples = await record3Seconds(false);
+        const { features } = extractAcousticFeatures(samples);
+        await addDoc(collection(db, 'voiceprints'), {
+          speaker: speaker.slice(0, 80),
+          targetClass: $('enrollClass').value,
+          durationSec: Number((samples.length / 16000).toFixed(2)),
+          sampleRate: 16000,
+          rmsEnergy: Number(features.rmsEnergy.toFixed(4)),
+          ownerId: user.uid,
+          createdAt: new Date().toISOString()
+        });
+        toast(`Enrolled ${speaker} (${$('enrollClass').value})`);
+      } catch (err) {
+        toast('Enrollment error: ' + (err?.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '● Record & Enroll (3s)';
+      }
+    };
+
+    function updateMetrics(rows) {
+      const total = rows.length;
+      const genuine = rows.filter((r) => !r.isCloned).length;
+      const cloned = rows.filter((r) => r.isCloned).length;
+      const avg = total ? (rows.reduce((a, b) => a + Number(b.confidence || 0), 0) / total).toFixed(1) : '0';
+      $('mTotal').textContent = total;
+      $('mGenuine').textContent = genuine;
+      $('mCloned').textContent = cloned;
+      $('mAvgConf').textContent = `${avg}%`;
+    }
+
+    function applySettingsUI() {
+      $('settingThresh').value = settings.clonedThreshold;
+      $('threshLabel').textContent = `${settings.clonedThreshold}%`;
+      $('sidebarThresh').textContent = `${settings.clonedThreshold}%`;
+      $('settingTopDb').value = settings.topDb;
+      $('settingPiUrl').value = settings.piEndpointUrl || '';
+      $('settingNorm').checked = !!settings.peakNormalize;
+      $('settingArchive').checked = !!settings.autoArchive;
+    }
+
+    $('settingThresh').oninput = (e) => {
+      $('threshLabel').textContent = `${e.target.value}%`;
+      $('sidebarThresh').textContent = `${e.target.value}%`;
+    };
+
+    $('saveSettingsBtn').onclick = async () => {
+      settings.clonedThreshold = Number($('settingThresh').value);
+      settings.topDb = Number($('settingTopDb').value);
+      settings.piEndpointUrl = $('settingPiUrl').value.trim();
+      settings.peakNormalize = $('settingNorm').checked;
+      settings.autoArchive = $('settingArchive').checked;
+
+      let user = currentUser;
+      if (!user) {
+        user = await triggerSignIn();
+        if (!user) return;
+      }
+      try {
+        await setDoc(doc(db, 'settings', user.uid), {
+          ...settings,
+          ownerId: user.uid,
+          updatedAt: new Date().toISOString()
+        });
+        toast('System settings saved');
+      } catch (err) {
+        handleFirestoreError(err, 'write', `settings/${user.uid}`);
+      }
+    };
+
+    $('clearHistoryBtn').onclick = async () => {
+      if (!currentUser) { toast('Sign in first to clear your history.'); return; }
+      try {
+        const q = query(collection(db, 'detections'), where('ownerId', '==', currentUser.uid));
+        const snap = await getDocs(q);
+        await Promise.all(snap.docs.map((d) => deleteDoc(doc(db, 'detections', d.id))));
+        toast('Detection history cleared');
+      } catch (err) {
+        handleFirestoreError(err, 'delete', 'detections');
+      }
+    };
+
+    populateMics();
+    initFirebase();
+  </script>
+</body>
+</html>

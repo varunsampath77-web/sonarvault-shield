@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - /detections/{scanId}: caseId (string <=32), sourceName (string <=200), result (string <=32), isCloned (bool),
+//   confidence (number 0..100), genuineProb (number 0..100), clonedProb (number 0..100),
+//   durationSec (number), sampleRate (number), spectralFlatness (number), pitchStability (number),
+//   zcr (number), rmsEnergy (number), engineMode (string <=40), ownerId (string <=128, immutable), createdAt (string <=64, immutable)
+// - /voiceprints/{voiceprintId}: speaker (string <=80), targetClass (string 'genuine'|'cloned'),
+//   durationSec (number), sampleRate (number), rmsEnergy (number), ownerId (string <=128, immutable), createdAt (string <=64, immutable)
+// - /settings/{userId}: clonedThreshold (number 10..95), topDb (number 10..50), peakNormalize (bool),
+//   autoArchive (bool), piEndpointUrl (string <=256), kerasBackendUrl (string <=256), ownerId (string <=128, immutable), updatedAt (string <=64)
+//
+// Access Matrix:
+// - /detections/{scanId}: get/list/delete: owner (resource.data.ownerId == request.auth.uid); create: signed-in owner; update: denied
+// - /voiceprints/{voiceprintId}: get/list/delete: owner (resource.data.ownerId == request.auth.uid); create: signed-in owner; update: denied
+// - /settings/{userId}: get/list/create/update/delete: owner (request.auth.uid == userId && ownerId == request.auth.uid)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isOptionalUrl(val) {
+      return val is string && val.size() <= 256 && (val == '' || val.matches('^https?://.*'));
+    }
+
+    function isValidDetectionScan(data) {
+      return hasRequiredFields([
+          'caseId', 'sourceName', 'result', 'isCloned', 'confidence',
+          'genuineProb', 'clonedProb', 'ownerId', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'caseId', 'sourceName', 'result', 'isCloned', 'confidence',
+          'genuineProb', 'clonedProb', 'durationSec', 'sampleRate',
+          'spectralFlatness', 'pitchStability', 'zcr', 'rmsEnergy',
+          'engineMode', 'ownerId', 'createdAt'
+        ])
+        && data.caseId is string && data.caseId.size() >= 3 && data.caseId.size() <= 32
+        && data.caseId.matches('^V-[A-Z0-9]{4,8}$')
+        && data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 200
+        && data.result is string && (data.result == 'Genuine Voice' || data.result == 'Cloned Voice')
+        && data.isCloned is bool
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && data.genuineProb is number && data.genuineProb >= 0 && data.genuineProb <= 100
+        && data.clonedProb is number && data.clonedProb >= 0 && data.clonedProb <= 100
+        && (!('durationSec' in data) || (data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 600))
+        && (!('sampleRate' in data) || (data.sampleRate is number && data.sampleRate >= 8000 && data.sampleRate <= 192000))
+        && (!('spectralFlatness' in data) || (data.spectralFlatness is number && data.spectralFlatness >= 0 && data.spectralFlatness <= 1))
+        && (!('pitchStability' in data) || (data.pitchStability is number && data.pitchStability >= 0 && data.pitchStability <= 1))
+        && (!('zcr' in data) || (data.zcr is number && data.zcr >= 0 && data.zcr <= 1))
+        && (!('rmsEnergy' in data) || (data.rmsEnergy is number && data.rmsEnergy >= 0 && data.rmsEnergy <= 10))
+        && (!('engineMode' in data) || (data.engineMode is string && data.engineMode.size() <= 40))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64;
+    }
+
+    function isValidVoiceprintEntry(data) {
+      return hasRequiredFields(['speaker', 'targetClass', 'durationSec', 'ownerId', 'createdAt'])
+        && hasOnlyAllowedFields([
+          'speaker', 'targetClass', 'durationSec', 'sampleRate', 'rmsEnergy', 'ownerId', 'createdAt'
+        ])
+        && data.speaker is string && data.speaker.size() >= 1 && data.speaker.size() <= 80
+        && data.speaker.matches('^[a-zA-Z0-9 _.-]+$')
+        && data.targetClass is string && (data.targetClass == 'genuine' || data.targetClass == 'cloned')
+        && data.durationSec is number && data.durationSec > 0 && data.durationSec <= 120
+        && (!('sampleRate' in data) || (data.sampleRate is number && data.sampleRate >= 8000 && data.sampleRate <= 192000))
+        && (!('rmsEnergy' in data) || (data.rmsEnergy is number && data.rmsEnergy >= 0 && data.rmsEnergy <= 10))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64;
+    }
+
+    function isValidUserSettings(data) {
+      return hasRequiredFields(['clonedThreshold', 'topDb', 'peakNormalize', 'autoArchive', 'ownerId', 'updatedAt'])
+        && hasOnlyAllowedFields([
+          'clonedThreshold', 'topDb', 'peakNormalize', 'autoArchive',
+          'piEndpointUrl', 'kerasBackendUrl', 'ownerId', 'updatedAt'
+        ])
+        && data.clonedThreshold is number && data.clonedThreshold >= 10 && data.clonedThreshold <= 95
+        && data.topDb is number && data.topDb >= 10 && data.topDb <= 50
+        && data.peakNormalize is bool
+        && data.autoArchive is bool
+        && (!('piEndpointUrl' in data) || isOptionalUrl(data.piEndpointUrl))
+        && (!('kerasBackendUrl' in data) || isOptionalUrl(data.kerasBackendUrl))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+    }
+
+    match /detections/{scanId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidDetectionScan(request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /voiceprints/{voiceprintId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidVoiceprintEntry(request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /settings/{userId} {
+      allow get, list, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidUserSettings(request.resource.data);
+      allow update: if isOwner(userId)
+        && isValidUserSettings(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId']);
+    }
+  }
+}

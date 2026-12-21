@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "DetectionScan": {
+      "title": "Detection Scan",
+      "description": "A voice anti-spoofing forensic analysis record",
+      "type": "object",
+      "properties": {
+        "caseId": {
+          "type": "string",
+          "description": "Forensic case identifier",
+          "maxLength": 32,
+          "pattern": "^V-[A-Z0-9]{4,8}$"
+        },
+        "sourceName": {
+          "type": "string",
+          "description": "Audio filename or microphone source",
+          "maxLength": 200
+        },
+        "result": {
+          "type": "string",
+          "description": "Classification verdict",
+          "maxLength": 32
+        },
+        "isCloned": {
+          "type": "boolean",
+          "description": "True if classified as cloned/synthetic voice"
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Confidence percentage (0-100)"
+        },
+        "genuineProb": {
+          "type": "number",
+          "description": "Genuine voice probability (0-100)"
+        },
+        "clonedProb": {
+          "type": "number",
+          "description": "Cloned voice probability (0-100)"
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Audio duration in seconds"
+        },
+        "sampleRate": {
+          "type": "number",
+          "description": "Audio sample rate in Hz"
+        },
+        "spectralFlatness": {
+          "type": "number",
+          "description": "Computed spectral flatness"
+        },
+        "pitchStability": {
+          "type": "number",
+          "description": "Computed pitch stability score"
+        },
+        "zcr": {
+          "type": "number",
+          "description": "Zero-crossing rate"
+        },
+        "rmsEnergy": {
+          "type": "number",
+          "description": "RMS energy level"
+        },
+        "engineMode": {
+          "type": "string",
+          "description": "Inference engine used",
+          "maxLength": 40
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "caseId",
+        "sourceName",
+        "result",
+        "isCloned",
+        "confidence",
+        "genuineProb",
+        "clonedProb",
+        "ownerId",
+        "createdAt"
+      ]
+    },
+    "VoiceprintEntry": {
+      "title": "Voiceprint Entry",
+      "description": "Enrolled speaker voiceprint sample metadata",
+      "type": "object",
+      "properties": {
+        "speaker": {
+          "type": "string",
+          "description": "Speaker tag or identifier",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9 _.-]+$"
+        },
+        "targetClass": {
+          "type": "string",
+          "description": "genuine or cloned",
+          "maxLength": 16
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Clip duration in seconds"
+        },
+        "sampleRate": {
+          "type": "number",
+          "description": "Sample rate in Hz"
+        },
+        "rmsEnergy": {
+          "type": "number",
+          "description": "RMS energy"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "speaker",
+        "targetClass",
+        "durationSec",
+        "ownerId",
+        "createdAt"
+      ]
+    },
+    "UserSettings": {
+      "title": "User Settings",
+      "description": "Per-user forensic threshold and hardware bridge settings",
+      "type": "object",
+      "properties": {
+        "clonedThreshold": {
+          "type": "number",
+          "description": "Cloned decision threshold (10-95)"
+        },
+        "topDb": {
+          "type": "number",
+          "description": "Silence trim threshold in dB (10-50)"
+        },
+        "peakNormalize": {
+          "type": "boolean",
+          "description": "Enable peak normalization"
+        },
+        "autoArchive": {
+          "type": "boolean",
+          "description": "Automatically archive scans"
+        },
+        "piEndpointUrl": {
+          "type": "string",
+          "description": "Optional Raspberry Pi alert webhook URL",
+          "maxLength": 256
+        },
+        "kerasBackendUrl": {
+          "type": "string",
+          "description": "Optional external Keras inference URL",
+          "maxLength": 256
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "clonedThreshold",
+        "topDb",
+        "peakNormalize",
+        "autoArchive",
+        "ownerId",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/detections/{scanId}": {
+      "schema": "DetectionScan",
+      "description": "Voice anti-spoofing forensic scan records owned by users"
+    },
+    "/voiceprints/{voiceprintId}": {
+      "schema": "VoiceprintEntry",
+      "description": "Enrolled speaker voiceprint records owned by users"
+    },
+    "/settings/{userId}": {
+      "schema": "UserSettings",
+      "description": "Per-user forensic console settings"
+    }
+  }
+}
