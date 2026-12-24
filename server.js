@@ -169,7 +169,7 @@ app.post('/api/analyze', async (req, res) => {
       pitchStability: Number(clamp(Number(features?.pitchStability ?? 0), 0, 1).toFixed(3)),
       zcr: Number(clamp(Number(features?.zcr ?? 0), 0, 1).toFixed(3)),
       rmsEnergy: Number(clamp(Number(features?.rmsEnergy ?? 0), 0, 10).toFixed(4)),
-      engineMode: '2D CNN + Bi-LSTM (93% Model)',
+      engineMode: '2D CNN + Bi-LSTM (94% Model)',
       piAlertSent,
       authenticatedUid: user?.uid || null,
       createdAt: new Date().toISOString()

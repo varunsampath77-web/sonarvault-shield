@@ -6,7 +6,7 @@
 
 ## Overview
 
-SonarVault Shield is a full-stack voice anti-spoofing and audio forensics web application powered by a hybrid **2D CNN + Bi-LSTM** deep learning model (**93% test accuracy** across 875 held-out samples). It detects synthetic/cloned speech from both live 16 kHz microphone captures and uploaded audio files, visualizes acoustic signatures in real time, persists forensic scan history per user, and supports hardware alert webhooks for Raspberry Pi edge deployments.
+SonarVault Shield is a full-stack voice anti-spoofing and audio forensics web application powered by a hybrid **2D CNN + Bi-LSTM** deep learning model (**94% test accuracy** across 876 held-out samples). It detects synthetic/cloned speech from both live 16 kHz microphone captures and uploaded audio files, visualizes acoustic signatures in real time, persists forensic scan history per user, and supports hardware alert webhooks for Raspberry Pi edge deployments.
 
 ## Key Features
 
@@ -27,13 +27,13 @@ SonarVault Shield is a full-stack voice anti-spoofing and audio forensics web ap
 - **Database & Auth:** Cloud Firestore Enterprise, Firebase Authentication (Google Sign-In)
 - **Hosting:** Google Cloud Run (`asia-south1`)
 
-## Model Benchmark (875 Held-Out Test Clips)
+## Model Benchmark (876 Held-Out Test Clips)
 
 | Metric | Value |
 | :--- | :--- |
-| **Test Accuracy** | **93%** (811 / 875) |
-| **False Rejection Rate (FRR)** | **3.96%** (437 TN, 18 FP) |
-| **False Acceptance Rate (FAR)** | **10.95%** (374 TP, 46 FN) |
+| **Test Accuracy** | **94%** (825 / 876) |
+| **False Rejection Rate (FRR)** | **5.49%** (430 TN, 25 FP) |
+| **False Acceptance Rate (FAR)** | **6.18%** (395 TP, 26 FN) |
 | **Input Tensor** | `(148, 94, 1)` |
 
 ## Local Development
