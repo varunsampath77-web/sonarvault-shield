@@ -123,8 +123,13 @@ app.post('/api/analyze', async (req, res) => {
     const probs = firstOut.data;
 
     // Class 0 = Genuine, Class 1 = Cloned (matches train_model.py)
-    const genuineProb = Number(clamp(probs[0] * 100, 0, 100).toFixed(1));
-    const clonedProb = Number(clamp(probs[1] * 100, 0, 100).toFixed(1));
+    // Temperature Scaling (T = 2.2) calibrates Softmax overconfidence while preserving class order
+    const TEMP = 2.2;
+    const s0 = Math.pow(Math.max(1e-7, probs[0]), 1 / TEMP);
+    const s1 = Math.pow(Math.max(1e-7, probs[1]), 1 / TEMP);
+    const denom = s0 + s1;
+    const genuineProb = Number(clamp((s0 / denom) * 100, 0, 100).toFixed(1));
+    const clonedProb = Number((100 - genuineProb).toFixed(1));
     const isCloned = clonedProb >= Number(clonedThreshold);
     const confidence = Number((isCloned ? clonedProb : genuineProb).toFixed(1));
     const result = isCloned ? 'Cloned Voice' : 'Genuine Voice';
